@@ -3,18 +3,18 @@ import { Swords, Layers, Store, UserRound, Sparkles, Zap } from 'lucide-react';
 import DeckBuilder from './components/DeckBuilder';
 
 const starterCards = [
-  { id: 1, name: 'Charizard', type: 'Fogo', hp: 180, power: 'Chama Explosiva', damage: 90, rarity: 'Lendária', color: 'fire', emoji: '🔥' },
-  { id: 2, name: 'Pikachu', type: 'Elétrico', hp: 70, power: 'Investida Trovejante', damage: 40, rarity: 'Comum', color: 'electric', emoji: '⚡' },
-  { id: 3, name: 'Blastoise', type: 'Água', hp: 160, power: 'Hidro Canhão', damage: 80, rarity: 'Épica', color: 'water', emoji: '💧' },
-  { id: 4, name: 'Venusaur', type: 'Planta', hp: 150, power: 'Raio Solar', damage: 70, rarity: 'Épica', color: 'grass', emoji: '🌿' },
-  { id: 5, name: 'Gengar', type: 'Fantasma', hp: 120, power: 'Sombra Noturna', damage: 60, rarity: 'Rara', color: 'ghost', emoji: '🌙' },
-  { id: 6, name: 'Dragonite', type: 'Dragão', hp: 170, power: 'Impacto Draco', damage: 85, rarity: 'Lendária', color: 'dragon', emoji: '🐉' },
+  { id: 1, name: 'Charizard', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png', type: 'Fogo', hp: 180, power: 'Chama Explosiva', damage: 90, rarity: 'Lendária', color: 'fire', emoji: '🔥' },
+  { id: 2, name: 'Pikachu', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png', type: 'Elétrico', hp: 70, power: 'Investida Trovejante', damage: 40, rarity: 'Comum', color: 'electric', emoji: '⚡' },
+  { id: 3, name: 'Blastoise', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/9.png', type: 'Água', hp: 160, power: 'Hidro Canhão', damage: 80, rarity: 'Épica', color: 'water', emoji: '💧' },
+  { id: 4, name: 'Venusaur', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/3.png', type: 'Planta', hp: 150, power: 'Raio Solar', damage: 70, rarity: 'Épica', color: 'grass', emoji: '🌿' },
+  { id: 5, name: 'Gengar', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png', type: 'Fantasma', hp: 120, power: 'Sombra Noturna', damage: 60, rarity: 'Rara', color: 'ghost', emoji: '🌙' },
+  { id: 6, name: 'Dragonite', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png', type: 'Dragão', hp: 170, power: 'Impacto Draco', damage: 85, rarity: 'Lendária', color: 'dragon', emoji: '🐉' },
 ];
 
 function Card({ card, compact = false }) {
   return <article className={`pokemon-card ${card.color} ${compact ? 'compact' : ''}`}>
     <div className="card-top"><span>{card.type}</span><b>HP {card.hp}</b></div>
-    <div className="card-art"><span>{card.emoji}</span><i>{card.name.slice(0, 1)}</i></div>
+    <div className="card-art">{card.image ? <img src={card.image} alt={card.name} loading="lazy"/> : <span>{card.emoji}</span>}<i>{card.name.slice(0, 1)}</i></div>
     <div className="card-name">{card.name}</div>
     <div className="card-power"><Zap size={14} /> <span>{card.power}</span><b>{card.damage}</b></div>
     <div className="card-bottom"><span>{card.rarity}</span><span>PCB · Nº {String(card.id).padStart(3, '0')}</span></div>
