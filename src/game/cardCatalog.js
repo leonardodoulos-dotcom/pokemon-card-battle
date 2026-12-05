@@ -2,12 +2,12 @@
 // Valores e nomes são dados demonstrativos; balanceamento e licenciamento
 // devem ser resolvidos antes de qualquer lançamento público.
 export const CARD_CATALOG = [
-  { id: 'mon-pika-001', name: 'Pikachu', category: 'pokemon', stage: 'basic', type: 'Eletrico', hp: 70, attacks: [{ name: 'Choque Rápido', cost: ['Eletrico'], damage: 20 }, { name: 'Investida Trovejante', cost: ['Eletrico', 'Incolor'], damage: 40 }] },
-  { id: 'mon-char-001', name: 'Charmander', category: 'pokemon', stage: 'basic', type: 'Fogo', hp: 70, evolvesTo: 'Charmeleon', attacks: [{ name: 'Brasa', cost: ['Fogo'], damage: 20 }] },
-  { id: 'mon-char-002', name: 'Charmeleon', category: 'pokemon', stage: 'stage1', type: 'Fogo', hp: 100, evolvesFrom: 'Charmander', evolvesTo: 'Charizard', attacks: [{ name: 'Garra Flamejante', cost: ['Fogo', 'Incolor'], damage: 50 }] },
-  { id: 'mon-char-003', name: 'Charizard', category: 'pokemon', stage: 'stage2', type: 'Fogo', hp: 170, evolvesFrom: 'Charmeleon', attacks: [{ name: 'Chama Explosiva', cost: ['Fogo', 'Fogo', 'Incolor'], damage: 100 }] },
-  { id: 'mon-squirt-001', name: 'Squirtle', category: 'pokemon', stage: 'basic', type: 'Agua', hp: 70, evolvesTo: 'Wartortle', attacks: [{ name: 'Jato d’Água', cost: ['Agua'], damage: 20 }] },
-  { id: 'mon-bulba-001', name: 'Bulbasaur', category: 'pokemon', stage: 'basic', type: 'Planta', hp: 80, evolvesTo: 'Ivysaur', attacks: [{ name: 'Chicote de Vinha', cost: ['Planta'], damage: 20 }] },
+  { id: 'mon-pika-001', name: 'Pikachu', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png', category: 'pokemon', stage: 'basic', type: 'Eletrico', hp: 70, attacks: [{ name: 'Choque Rápido', cost: ['Eletrico'], damage: 20 }, { name: 'Investida Trovejante', cost: ['Eletrico', 'Incolor'], damage: 40 }] },
+  { id: 'mon-char-001', name: 'Charmander', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png', category: 'pokemon', stage: 'basic', type: 'Fogo', hp: 70, evolvesTo: 'Charmeleon', attacks: [{ name: 'Brasa', cost: ['Fogo'], damage: 20 }] },
+  { id: 'mon-char-002', name: 'Charmeleon', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/5.png', category: 'pokemon', stage: 'stage1', type: 'Fogo', hp: 100, evolvesFrom: 'Charmander', evolvesTo: 'Charizard', attacks: [{ name: 'Garra Flamejante', cost: ['Fogo', 'Incolor'], damage: 50 }] },
+  { id: 'mon-char-003', name: 'Charizard', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png', category: 'pokemon', stage: 'stage2', type: 'Fogo', hp: 170, evolvesFrom: 'Charmeleon', attacks: [{ name: 'Chama Explosiva', cost: ['Fogo', 'Fogo', 'Incolor'], damage: 100 }] },
+  { id: 'mon-squirt-001', name: 'Squirtle', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png', category: 'pokemon', stage: 'basic', type: 'Agua', hp: 70, evolvesTo: 'Wartortle', attacks: [{ name: 'Jato d’Água', cost: ['Agua'], damage: 20 }] },
+  { id: 'mon-bulba-001', name: 'Bulbasaur', image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png', category: 'pokemon', stage: 'basic', type: 'Planta', hp: 80, evolvesTo: 'Ivysaur', attacks: [{ name: 'Chicote de Vinha', cost: ['Planta'], damage: 20 }] },
   { id: 'energy-fire-001', name: 'Energia de Fogo', category: 'energy', energyType: 'Fogo' },
   { id: 'energy-water-001', name: 'Energia de Água', category: 'energy', energyType: 'Agua' },
   { id: 'energy-grass-001', name: 'Energia de Planta', category: 'energy', energyType: 'Planta' },
