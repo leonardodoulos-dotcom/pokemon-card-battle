@@ -7,7 +7,12 @@ const byId = (id) => CARD_CATALOG.find((card) => card.id === id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function makeBattle() {
-  const state = createBattleState({ playerDeck: createStarterDeck(), opponentDeck: createStarterDeck(), firstPlayer: 'player' });
+  let state;
+  let attempts = 0;
+  do {
+    state = createBattleState({ playerDeck: createStarterDeck(), opponentDeck: createStarterDeck(), firstPlayer: 'player' });
+    attempts += 1;
+  } while (attempts < 20 && (['player', 'opponent'].some((side) => !state[side].hand.some((card) => card.category === 'pokemon' && card.stage === 'basic'))));
   const opponentBasic = state.opponent.hand.findIndex((card) => card.category === 'pokemon' && card.stage === 'basic');
   setActivePokemon(state, 'opponent', opponentBasic);
   for (let i = state.opponent.hand.length - 1; i >= 0 && state.opponent.bench.length < 2; i -= 1) {
