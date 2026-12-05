@@ -32,8 +32,8 @@ function createSide(deck) {
   };
 }
 
-function preparePokemon(card) {
-  return { ...card, currentHp: card.hp, attachedEnergy: [], damageCounters: 0 };
+function preparePokemon(card, turn = 1) {
+  return { ...card, currentHp: card.hp, attachedEnergy: [], damageCounters: 0, playedTurn: turn, evolvedThisTurn: false, evolutionStack: [] };
 }
 
 export function createBattleState({ playerDeck, opponentDeck, firstPlayer = 'player' }) {
@@ -64,7 +64,7 @@ export function setActivePokemon(state, sideName, cardIndex) {
     throw new Error('Escolha um Pokémon Básico da mão.');
   }
   side.hand.splice(cardIndex, 1);
-  side.active = preparePokemon(card);
+  side.active = preparePokemon(card, state.turn);
   state.log.push(`${sideName === 'player' ? 'Você escolheu' : 'O adversário escolheu'} ${card.name} como Pokémon ativo.`);
   return state;
 }
@@ -77,7 +77,7 @@ export function placeOnBench(state, sideName, cardIndex) {
   const card = side.hand[cardIndex];
   if (!card || card.category !== 'pokemon' || card.stage !== 'basic') throw new Error('Só é possível colocar Pokémon Básicos no banco.');
   side.hand.splice(cardIndex, 1);
-  side.bench.push(preparePokemon(card));
+  side.bench.push(preparePokemon(card, state.turn));
   state.log.push(`${card.name} foi colocado no banco.`);
   return state;
 }
@@ -119,6 +119,37 @@ export function attachEnergy(state, sideName, energyCardIndex, target = 'active'
   pokemon.attachedEnergy.push(energy.energyType);
   side.energyAttachedThisTurn = true;
   state.log.push(`Energia ${energy.energyType} anexada a ${pokemon.name}.`);
+  return state;
+}
+
+export function evolvePokemon(state, sideName, cardIndex, target = 'active', benchIndex = 0) {
+  assertTurn(state, sideName);
+  if (state.phase !== 'main') throw new Error('Só é possível evoluir na fase principal.');
+  const side = state[sideName];
+  const evolution = side.hand[cardIndex];
+  if (!evolution || evolution.category !== 'pokemon' || !evolution.evolvesFrom) {
+    throw new Error('Escolha uma carta de Evolução válida.');
+  }
+  const pokemon = target === 'active' ? side.active : side.bench[benchIndex];
+  if (!pokemon) throw new Error('Escolha um Pokémon em jogo.');
+  if (pokemon.name !== evolution.evolvesFrom) throw new Error(`${evolution.name} só pode evoluir de ${evolution.evolvesFrom}.`);
+  if (state.turn <= pokemon.playedTurn) throw new Error('Um Pokémon não pode evoluir no mesmo turno em que entrou em jogo.');
+  if (pokemon.evolvedThisTurn) throw new Error('Este Pokémon já evoluiu neste turno.');
+  const damage = pokemon.damageCounters || 0;
+  const previous = { ...pokemon };
+  side.hand.splice(cardIndex, 1);
+  const evolved = {
+    ...evolution,
+    currentHp: Math.max(0, evolution.hp - damage),
+    damageCounters: damage,
+    attachedEnergy: [...(pokemon.attachedEnergy || [])],
+    playedTurn: pokemon.playedTurn,
+    evolvedThisTurn: true,
+    evolutionStack: [...(pokemon.evolutionStack || []), { id: previous.id, name: previous.name }],
+  };
+  if (target === 'active') side.active = evolved;
+  else side.bench[benchIndex] = evolved;
+  state.log.push(`${previous.name} evoluiu para ${evolution.name}!`);
   return state;
 }
 
