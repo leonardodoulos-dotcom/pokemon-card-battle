@@ -52,9 +52,9 @@ export function createStarterDeck() {
   add('mon-char-003', 1);
   add('mon-squirt-001', 2);
   add('mon-bulba-001', 2);
-  add('energy-fire-001', 16);
-  add('energy-electric-001', 8);
-  add('energy-colorless-001', 8);
+  add('energy-fire-001', 18);
+  add('energy-electric-001', 10);
+  add('energy-colorless-001', 10);
   add('trainer-potion-001', 4);
   add('trainer-switch-001', 4);
   return deck;
