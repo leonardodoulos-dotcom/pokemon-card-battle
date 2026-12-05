@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Swords, Shield, Zap, RotateCcw, Play, Trophy } from 'lucide-react';
 import { CARD_CATALOG, createStarterDeck, validateDeck } from '../game/cardCatalog';
-import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, canPayAttack, resolveAttack, endTurn } from '../game/rules';
+import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, evolvePokemon, canPayAttack, resolveAttack, endTurn } from '../game/rules';
 
 const DECK_STORAGE_KEY = 'pcb-saved-deck-v1';
 
@@ -73,7 +73,8 @@ export default function BattleArena({ inventoryCounts = {} }) {
   if (!battle) return <section className={'page tcg-page'}><div className={'tcg-heading'}><div><span className={'eyebrow'}>PREPARE SEU BARALHO</span><h2>Arena de batalha</h2></div></div><div className={'tcg-status'}>Seu inventário ainda não forma um baralho válido de 60 cartas.<p>Monte um baralho válido na aba Baralho. A arena só usa cartas que você possui.</p></div></section>;
   const player = battle.player;
   const opponent = battle.opponent;
-  const basicCards = useMemo(() => player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'pokemon' && card.stage === 'basic'), [player.hand]);
+  const basicCards = player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'pokemon' && card.stage === 'basic');
+  const evolutionCards = player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'pokemon' && !!card.evolvesFrom);
   const energyCards = player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'energy');
   const isSetup = battle.phase === 'setup';
   const canAttack = battle.phase === 'main' && battle.activeSide === 'player' && player.active?.attacks?.some((attack) => canPayAttack(player.active, attack)) && !(battle.turn === 1 && battle.firstPlayer === 'player');
@@ -106,6 +107,10 @@ export default function BattleArena({ inventoryCounts = {} }) {
     mutate((next) => attachEnergy(next, 'player', index, selectedTarget, 0));
   }
 
+  function evolve(index, target = 'active', benchIndex = 0) {
+    mutate((next) => evolvePokemon(next, 'player', index, target, benchIndex));
+  }
+
   function performAttack(index) {
     mutate((next) => resolveAttack(next, 'player', index));
   }
@@ -117,6 +122,8 @@ export default function BattleArena({ inventoryCounts = {} }) {
       const target = next.opponent.active || next.opponent.bench[0];
       if (target) attachEnergy(next, 'opponent', opponentEnergyIndex, target === next.opponent.active ? 'active' : 'bench', 0);
     }
+    const opponentEvolutionIndex = next.opponent.hand.findIndex((card) => card.category === 'pokemon' && card.evolvesFrom && card.evolvesFrom === next.opponent.active?.name && next.turn > next.opponent.active.playedTurn && !next.opponent.active.evolvedThisTurn);
+    if (opponentEvolutionIndex >= 0) evolvePokemon(next, 'opponent', opponentEvolutionIndex, 'active');
     const active = next.opponent.active;
     const attackIndex = active?.attacks?.findIndex((attack) => canPayAttack(active, attack)) ?? -1;
     if (attackIndex >= 0 && !(next.turn === 1 && next.firstPlayer === 'opponent')) resolveAttack(next, 'opponent', attackIndex);
@@ -170,6 +177,8 @@ export default function BattleArena({ inventoryCounts = {} }) {
     {!isSetup && !battle.winner && <div className="tcg-controls">
       <h3>Sua mão ({player.hand.length} cartas)</h3>
       <div className="tcg-hand">{player.hand.map((card, index) => <div className="tcg-hand-card" key={card.id + '-' + index}>{card.image ? <img src={card.image} alt=""/> : <span>{card.category === 'energy' ? '⚡' : '▤'}</span>}<b>{card.name}</b>{card.category === 'energy' && <button onClick={() => attach(index)} disabled={battle.activeSide !== 'player' || player.energyAttachedThisTurn}>Anexar Energia</button>}</div>)}</div>
+      <h3>Evoluções disponíveis</h3>
+      <div className="tcg-hand">{evolutionCards.map(({ card, index }) => <div className="tcg-hand-card" key={card.id + "-" + index}><img src={card.image} alt=""/><b>{card.name}</b><small>Evolui de {card.evolvesFrom}</small><button onClick={() => evolve(index, "active")} disabled={battle.activeSide !== "player" || !player.active || player.active.name !== card.evolvesFrom || battle.turn <= player.active.playedTurn || player.active.evolvedThisTurn}>Evoluir ativo</button>{player.bench.map((pokemon, benchIndex) => pokemon.name === card.evolvesFrom && <button key={pokemon.id + benchIndex} onClick={() => evolve(index, "bench", benchIndex)} disabled={battle.activeSide !== "player" || battle.turn <= pokemon.playedTurn || pokemon.evolvedThisTurn}>Evoluir {pokemon.name} no banco</button>)}</div>)}</div>
       <div className="tcg-actions">
         <label>Destino da Energia <select value={selectedTarget} onChange={(event) => setSelectedTarget(event.target.value)}><option value="active">Pokémon ativo</option><option value="bench" disabled={!player.bench.length}>Banco (primeiro)</option></select></label>
         <div className="tcg-attacks">{(player.active?.attacks || []).map((attack, index) => <button className="secondary" key={attack.name} onClick={() => performAttack(index)} disabled={!canAttack || !canPayAttack(player.active, attack)}><Swords size={14}/>{attack.name} · {attack.damage} dano <small>{attack.cost.join(' + ')}</small></button>)}</div>
@@ -177,6 +186,6 @@ export default function BattleArena({ inventoryCounts = {} }) {
       </div>
     </div>}
     <div className="tcg-log"><b>Histórico da partida</b>{battle.log.slice(-7).reverse().map((line, index) => <p key={index}>{line}</p>)}</div>
-    <p className="hint">Protótipo local: o rival é controlado automaticamente. Evoluções, efeitos de Treinador, fraqueza/resistência e partidas online ainda serão adicionados.</p>
+    <p className="hint">Protótipo local: o rival é controlado automaticamente. Evoluções básicas já estão disponíveis. Efeitos completos de Treinador, fraqueza/resistência e partidas online ainda serão adicionados.</p>
   </section>;
 }
