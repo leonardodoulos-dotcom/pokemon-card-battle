@@ -1,16 +1,40 @@
 import { useMemo, useState } from 'react';
 import { Swords, Shield, Zap, RotateCcw, Play, Trophy } from 'lucide-react';
-import { CARD_CATALOG, createStarterDeck } from '../game/cardCatalog';
+import { CARD_CATALOG, createStarterDeck, validateDeck } from '../game/cardCatalog';
 import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, canPayAttack, resolveAttack, endTurn } from '../game/rules';
 
-const byId = (id) => CARD_CATALOG.find((card) => card.id === id);
+const DECK_STORAGE_KEY = 'pcb-saved-deck-v1';
+
+function buildPlayerDeck(inventoryCounts) {
+  let saved = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(DECK_STORAGE_KEY) || 'null');
+    if (Array.isArray(raw)) saved = raw.map((item) => CARD_CATALOG.find((card) => card.id === item?.id)).filter(Boolean);
+  } catch { /* usa a coleção como alternativa */ }
+  const isOwnedAndValid = (deck) => {
+    const counts = deck.reduce((map, card) => map.set(card.id, (map.get(card.id) || 0) + 1), new Map());
+    return deck.length === 60 && validateDeck(deck).valid && [...counts].every(([id, amount]) => amount <= (inventoryCounts[id] || 0));
+  };
+  if (isOwnedAndValid(saved)) return saved.map((card) => ({ ...card }));
+  const deck = [];
+  const add = (card, limit) => {
+    const amount = Math.min(inventoryCounts[card.id] || 0, limit);
+    for (let i = 0; i < amount && deck.length < 60; i += 1) deck.push({ ...card });
+  };
+  CARD_CATALOG.filter((card) => card.category === 'pokemon' && card.stage === 'basic').forEach((card) => add(card, 4));
+  CARD_CATALOG.filter((card) => card.category === 'pokemon' && card.stage !== 'basic').forEach((card) => add(card, 4));
+  CARD_CATALOG.filter((card) => card.category === 'energy').forEach((card) => add(card, 60));
+  CARD_CATALOG.filter((card) => card.category === 'trainer').forEach((card) => add(card, 4));
+  if (deck.length !== 60 || !validateDeck(deck).valid) return null;
+  return deck;
+}
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-function makeBattle() {
+function makeBattle(playerDeck) {
   let state;
   let attempts = 0;
   do {
-    state = createBattleState({ playerDeck: createStarterDeck(), opponentDeck: createStarterDeck(), firstPlayer: 'player' });
+    state = createBattleState({ playerDeck, opponentDeck: createStarterDeck(), firstPlayer: 'player' });
     attempts += 1;
   } while (attempts < 20 && (['player', 'opponent'].some((side) => !state[side].hand.some((card) => card.category === 'pokemon' && card.stage === 'basic'))));
   const opponentBasic = state.opponent.hand.findIndex((card) => card.category === 'pokemon' && card.stage === 'basic');
@@ -40,11 +64,13 @@ function PokemonSpot({ pokemon, label, empty }) {
   </div>;
 }
 
-export default function BattleArena() {
-  const [battle, setBattle] = useState(makeBattle);
+export default function BattleArena({ inventoryCounts = {} }) {
+  const playerDeck = useMemo(() => buildPlayerDeck(inventoryCounts), [inventoryCounts]);
+  const [battle, setBattle] = useState(() => playerDeck ? makeBattle(playerDeck) : null);
   const [message, setMessage] = useState('Escolha um Pokémon Básico da sua mão para começar.');
   const [selectedTarget, setSelectedTarget] = useState('active');
   const [busy, setBusy] = useState(false);
+  if (!battle) return <section className={'page tcg-page'}><div className={'tcg-heading'}><div><span className={'eyebrow'}>PREPARE SEU BARALHO</span><h2>Arena de batalha</h2></div></div><div className={'tcg-status'}>Seu inventário ainda não forma um baralho válido de 60 cartas.<p>Monte um baralho válido na aba Baralho. A arena só usa cartas que você possui.</p></div></section>;
   const player = battle.player;
   const opponent = battle.opponent;
   const basicCards = useMemo(() => player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'pokemon' && card.stage === 'basic'), [player.hand]);
@@ -115,7 +141,7 @@ export default function BattleArena() {
   }
 
   function restart() {
-    setBattle(makeBattle());
+    setBattle(makeBattle(playerDeck || createStarterDeck()));
     setMessage('Nova partida. Escolha um Pokémon Básico da sua mão.');
   }
 
