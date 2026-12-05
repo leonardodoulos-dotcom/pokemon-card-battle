@@ -1,0 +1,151 @@
+import { useMemo, useState } from 'react';
+import { Swords, Shield, Zap, RotateCcw, Play, Trophy } from 'lucide-react';
+import { CARD_CATALOG, createStarterDeck } from '../game/cardCatalog';
+import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, canPayAttack, resolveAttack, endTurn } from '../game/rules';
+
+const byId = (id) => CARD_CATALOG.find((card) => card.id === id);
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+function makeBattle() {
+  const state = createBattleState({ playerDeck: createStarterDeck(), opponentDeck: createStarterDeck(), firstPlayer: 'player' });
+  const opponentBasic = state.opponent.hand.findIndex((card) => card.category === 'pokemon' && card.stage === 'basic');
+  setActivePokemon(state, 'opponent', opponentBasic);
+  for (let i = state.opponent.hand.length - 1; i >= 0 && state.opponent.bench.length < 2; i -= 1) {
+    const card = state.opponent.hand[i];
+    if (card.category === 'pokemon' && card.stage === 'basic') placeOnBench(state, 'opponent', i);
+  }
+  return state;
+}
+
+function HpBar({ pokemon }) {
+  const percent = pokemon ? Math.max(0, pokemon.currentHp / pokemon.hp * 100) : 0;
+  return <div className="tcg-hp"><i style={{ width: percent + '%' }}/></div>;
+}
+
+function PokemonSpot({ pokemon, label, empty }) {
+  return <div className={'tcg-pokemon-spot' + (empty ? ' empty' : '')}>
+    <small>{label}</small>
+    {pokemon ? <>
+      {pokemon.image && <img src={pokemon.image} alt={pokemon.name}/>}
+      <b>{pokemon.name}</b>
+      <HpBar pokemon={pokemon}/>
+      <span>{pokemon.currentHp} / {pokemon.hp} HP</span>
+      <em><Zap size={12}/> {(pokemon.attachedEnergy || []).join(' · ') || 'Sem Energia'}</em>
+    </> : <span>Escolha um Pokémon Básico</span>}
+  </div>;
+}
+
+export default function BattleArena() {
+  const [battle, setBattle] = useState(makeBattle);
+  const [message, setMessage] = useState('Escolha um Pokémon Básico da sua mão para começar.');
+  const [selectedTarget, setSelectedTarget] = useState('active');
+  const [busy, setBusy] = useState(false);
+  const player = battle.player;
+  const opponent = battle.opponent;
+  const basicCards = useMemo(() => player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'pokemon' && card.stage === 'basic'), [player.hand]);
+  const energyCards = player.hand.map((card, index) => ({ card, index })).filter(({ card }) => card.category === 'energy');
+  const isSetup = battle.phase === 'setup';
+  const canAttack = battle.phase === 'main' && battle.activeSide === 'player' && player.active?.attacks?.some((attack) => canPayAttack(player.active, attack)) && !(battle.turn === 1 && battle.firstPlayer === 'player');
+
+  function mutate(action) {
+    const next = clone(battle);
+    try {
+      action(next);
+      setBattle(next);
+      setMessage(next.log[next.log.length - 1] || 'Ação realizada.');
+    } catch (error) { setMessage(error.message); }
+  }
+
+  function chooseActive(index) {
+    mutate((next) => {
+      setActivePokemon(next, 'player', index);
+      if (next.player.active && next.opponent.active) next.log.push('Pokémon ativo escolhido. Você pode colocar Básicos no banco ou iniciar.');
+    });
+  }
+
+  function benchPokemon(index) {
+    mutate((next) => placeOnBench(next, 'player', index));
+  }
+
+  function beginGame() {
+    mutate((next) => finishSetup(next));
+  }
+
+  function attach(index) {
+    mutate((next) => attachEnergy(next, 'player', index, selectedTarget, 0));
+  }
+
+  function attack(index) {
+    mutate((next) => resolveAttack(next, 'player', index));
+  }
+
+  function runOpponentTurn(next) {
+    if (next.winner) return;
+    const opponentEnergyIndex = next.opponent.hand.findIndex((card) => card.category === 'energy');
+    if (opponentEnergyIndex >= 0 && !next.opponent.energyAttachedThisTurn) {
+      const target = next.opponent.active || next.opponent.bench[0];
+      if (target) attachEnergy(next, 'opponent', opponentEnergyIndex, target === next.opponent.active ? 'active' : 'bench', 0);
+    }
+    const active = next.opponent.active;
+    const attackIndex = active?.attacks?.findIndex((attack) => canPayAttack(active, attack)) ?? -1;
+    if (attackIndex >= 0 && !(next.turn === 1 && next.firstPlayer === 'opponent')) resolveAttack(next, 'opponent', attackIndex);
+    if (!next.winner) endTurn(next, 'opponent');
+  }
+
+  function finishTurn() {
+    if (busy || battle.winner || battle.phase === 'setup' || battle.activeSide !== 'player') return;
+    setBusy(true);
+    const next = clone(battle);
+    try {
+      if (next.phase === 'main') {
+        endTurn(next, 'player');
+      } else {
+        endTurn(next, 'player');
+      }
+      if (!next.winner && next.activeSide === 'opponent') runOpponentTurn(next);
+      setBattle(next);
+      setMessage(next.log.slice(-3).join(' '));
+    } catch (error) { setMessage(error.message); }
+    setBusy(false);
+  }
+
+  function restart() {
+    setBattle(makeBattle());
+    setMessage('Nova partida. Escolha um Pokémon Básico da sua mão.');
+  }
+
+  return <section className="page tcg-page">
+    <div className="tcg-heading"><div><span className="eyebrow">MODO DE TREINO · ADVERSÁRIO AUTOMÁTICO</span><h2>Arena de batalha</h2></div><button className="secondary" onClick={restart}><RotateCcw size={15}/> Nova partida</button></div>
+    <div className="tcg-score">
+      <span><Shield size={15}/> Prêmios do rival: <b>{opponent.prizes.length}</b></span>
+      <span>Turno <b>{battle.turn}</b></span>
+      <span>Seus prêmios: <b>{player.prizes.length}</b> <Trophy size={15}/></span>
+    </div>
+    <div className="tcg-board">
+      <div className="tcg-side-label">ADVERSÁRIO</div>
+      <PokemonSpot pokemon={opponent.active} label="POKÉMON ATIVO"/>
+      <div className="tcg-bench"><small>BANCO DO RIVAL</small>{opponent.bench.map((pokemon, i) => <div key={pokemon.id + i}><img src={pokemon.image} alt=""/><b>{pokemon.name}</b><span>{pokemon.currentHp}/{pokemon.hp} HP</span></div>)}{!opponent.bench.length && <span className="tcg-muted">Banco vazio</span>}</div>
+      <div className="tcg-divider"><span>VS</span></div>
+      <div className="tcg-side-label">VOCÊ</div>
+      <PokemonSpot pokemon={player.active} label="SEU POKÉMON ATIVO" empty={!player.active}/>
+      <div className="tcg-bench"><small>SEU BANCO</small>{player.bench.map((pokemon, i) => <div key={pokemon.id + i}><img src={pokemon.image} alt=""/><b>{pokemon.name}</b><span>{pokemon.currentHp}/{pokemon.hp} HP</span></div>)}{!player.bench.length && <span className="tcg-muted">Banco vazio</span>}</div>
+    </div>
+    <div className="tcg-status">{battle.winner ? <><Trophy size={17}/> {battle.winner === 'player' ? 'Você venceu a partida!' : 'O rival venceu desta vez.'}</> : <>{battle.activeSide === 'player' ? 'Sua vez' : 'Turno do adversário'} · {isSetup ? 'Preparação' : battle.phase === 'between-turns' ? 'Ataque realizado — encerre seu turno' : 'Fase principal'}</>}<p>{message}</p></div>
+    {isSetup && <div className="tcg-controls">
+      <h3>Escolha seu Pokémon ativo</h3>
+      <div className="tcg-hand">{basicCards.map(({ card, index }) => <button key={card.id + index} onClick={() => chooseActive(index)} disabled={!!player.active}><img src={card.image} alt=""/><b>{card.name}</b><small>{card.hp} HP</small></button>)}</div>
+      {player.active && <><h3>Coloque Básicos no banco (opcional)</h3><div className="tcg-hand">{basicCards.map(({ card, index }) => <button key={card.id + index} onClick={() => benchPokemon(index)} disabled={player.bench.length >= 5}><img src={card.image} alt=""/><b>{card.name}</b><small>Colocar no banco</small></button>)}</div><button className="primary" onClick={beginGame}><Play size={16}/> Iniciar partida</button></>}
+    </div>}
+    {!isSetup && !battle.winner && <div className="tcg-controls">
+      <h3>Sua mão ({player.hand.length} cartas)</h3>
+      <div className="tcg-hand">{player.hand.map((card, index) => <div className="tcg-hand-card" key={card.id + '-' + index}>{card.image ? <img src={card.image} alt=""/> : <span>{card.category === 'energy' ? '⚡' : '▤'}</span>}<b>{card.name}</b>{card.category === 'energy' && <button onClick={() => attach(index)} disabled={battle.activeSide !== 'player' || player.energyAttachedThisTurn}>Anexar Energia</button>}</div>)}</div>
+      <div className="tcg-actions">
+        <label>Destino da Energia <select value={selectedTarget} onChange={(event) => setSelectedTarget(event.target.value)}><option value="active">Pokémon ativo</option><option value="bench" disabled={!player.bench.length}>Banco (primeiro)</option></select></label>
+        <div className="tcg-attacks">{(player.active?.attacks || []).map((attack, index) => <button className="secondary" key={attack.name} onClick={() => attackFn(index)} disabled={!canAttack || !canPayAttack(player.active, attack)}><Swords size={14}/>{attack.name} · {attack.damage} dano <small>{attack.cost.join(' + ')}</small></button>)}</div>
+        <button className="primary" onClick={finishTurn} disabled={battle.activeSide !== 'player' || busy}><Play size={16}/> Encerrar turno</button>
+      </div>
+    </div>}
+    <div className="tcg-log"><b>Histórico da partida</b>{battle.log.slice(-7).reverse().map((line, index) => <p key={index}>{line}</p>)}</div>
+    <p className="hint">Protótipo local: o rival é controlado automaticamente. Evoluções, efeitos de Treinador, fraqueza/resistência e partidas online ainda serão adicionados.</p>
+  </section>;
+}
