@@ -8,13 +8,20 @@ Projeto de jogo de cartas colecionáveis com batalhas por turnos, coleção digi
 - Capacitor na etapa de empacotamento Android/iOS
 - Supabase para autenticação e banco de dados, em etapa posterior
 
-## Etapas
-1. Interface e navegação
-2. Autenticação e perfis
-3. Coleção e pacotes
-4. Batalhas por turnos
-5. Mercado e trocas
-6. Aplicativos Android e iOS
+## Estado atual do protótipo
+- Coleção, pacotes e montador de baralho compartilham o mesmo catálogo local.
+- O montador limita as cartas às quantidades existentes no inventário.
+- O baralho e o progresso são salvos no armazenamento local do navegador.
+- O motor de regras local já oferece preparação de Pokémon ativo/banco, compra, anexação de Energia, verificação de custo de ataque, nocaute e cartas de Prêmio.
+- A interface de batalha ainda é demonstrativa e não está conectada ao motor completo.
+
+## Próximas etapas
+1. Conectar a interface ao motor de batalha e implementar todas as fases do turno.
+2. Criar autenticação e perfis persistentes.
+3. Migrar coleção, baralhos e moedas para banco de dados online.
+4. Implementar partidas multiplayer com validação no servidor.
+5. Criar mercado e transferências seguras de cartas únicas.
+6. Empacotar e testar os aplicativos Android e iOS.
 
 As primeiras cartas e partidas serão demonstrativas. Propriedade, partidas e transações reais deverão ser validadas no servidor.
 
