@@ -141,7 +141,7 @@ export default function BattleArena() {
       <div className="tcg-hand">{player.hand.map((card, index) => <div className="tcg-hand-card" key={card.id + '-' + index}>{card.image ? <img src={card.image} alt=""/> : <span>{card.category === 'energy' ? '⚡' : '▤'}</span>}<b>{card.name}</b>{card.category === 'energy' && <button onClick={() => attach(index)} disabled={battle.activeSide !== 'player' || player.energyAttachedThisTurn}>Anexar Energia</button>}</div>)}</div>
       <div className="tcg-actions">
         <label>Destino da Energia <select value={selectedTarget} onChange={(event) => setSelectedTarget(event.target.value)}><option value="active">Pokémon ativo</option><option value="bench" disabled={!player.bench.length}>Banco (primeiro)</option></select></label>
-        <div className="tcg-attacks">{(player.active?.attacks || []).map((attack, index) => <button className="secondary" key={attack.name} onClick={() => attackFn(index)} disabled={!canAttack || !canPayAttack(player.active, attack)}><Swords size={14}/>{attack.name} · {attack.damage} dano <small>{attack.cost.join(' + ')}</small></button>)}</div>
+        <div className="tcg-attacks">{(player.active?.attacks || []).map((attack, index) => <button className="secondary" key={attack.name} onClick={() => attack(index)} disabled={!canAttack || !canPayAttack(player.active, attack)}><Swords size={14}/>{attack.name} · {attack.damage} dano <small>{attack.cost.join(' + ')}</small></button>)}</div>
         <button className="primary" onClick={finishTurn} disabled={battle.activeSide !== 'player' || busy}><Play size={16}/> Encerrar turno</button>
       </div>
     </div>}
