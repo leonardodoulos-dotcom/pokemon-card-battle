@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Swords, Shield, Zap, RotateCcw, Play, Trophy, Layers, Sparkles } from 'lucide-react';
 import { CARD_CATALOG, createStarterDeck, validateDeck } from '../game/cardCatalog';
-import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, evolvePokemon, canPayAttack, resolveAttack, endTurn } from '../game/rules';
+import { createBattleState, setActivePokemon, placeOnBench, finishSetup, attachEnergy, evolvePokemon, playTrainer, canPayAttack, resolveAttack, endTurn } from '../game/rules';
 
 const DECK_STORAGE_KEY = 'pcb-saved-deck-v1';
 function buildPlayerDeck(inventoryCounts) {
@@ -76,6 +76,7 @@ export default function BattleArena({ inventoryCounts = {} }) {
   function beginGame() { mutate((next) => finishSetup(next)); }
   function attach(index) { mutate((next) => attachEnergy(next, 'player', index, selectedTarget, 0)); }
   function evolve(index, target = 'active', benchIndex = 0) { mutate((next) => evolvePokemon(next, 'player', index, target, benchIndex)); }
+  function useTrainer(index) { mutate((next) => playTrainer(next, 'player', index, selectedTarget, 0)); }
   function performAttack(index) { mutate((next) => resolveAttack(next, 'player', index)); }
   function runOpponentTurn(next) {
     if (next.winner) return;
@@ -135,6 +136,7 @@ export default function BattleArena({ inventoryCounts = {} }) {
           {card.image ? <img src={card.image} alt=""/> : <span className="tcg-card-symbol">{isEnergy ? '✦' : '▤'}</span>}
           <b>{card.name}</b><small>{isEnergy ? 'ENERGIA' : isTrainer ? 'TREINADOR' : evolution ? 'EVOLUÇÃO' : 'POKÉMON'}</small>
           {isEnergy && <button onClick={() => attach(index)} disabled={!playerTurn || player.energyAttachedThisTurn}>Anexar</button>}
+          {isTrainer && <button onClick={() => useTrainer(index)} disabled={!playerTurn || (card.effect?.kind === 'switch' && !player.bench.length) || (card.effect?.kind === 'heal' && !(selectedTarget === 'active' ? player.active : player.bench[0])?.currentHp < (selectedTarget === 'active' ? player.active : player.bench[0])?.hp)}>{card.effect?.kind === 'heal' ? 'Usar cura' : card.effect?.kind === 'switch' ? 'Usar troca' : 'Usar carta'}</button>}
           {canEvolveActive && <button onClick={() => evolve(index)} disabled={!playerTurn}>Evoluir ativo</button>}
           {evolution && player.bench.map((p, benchIndex) => p.name === card.evolvesFrom && battle.turn > p.playedTurn && !p.evolvedThisTurn && <button key={p.id + benchIndex} onClick={() => evolve(index, 'bench', benchIndex)} disabled={!playerTurn}>Evoluir banco</button>)}
         </div>;
