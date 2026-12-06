@@ -153,6 +153,39 @@ export function evolvePokemon(state, sideName, cardIndex, target = 'active', ben
   return state;
 }
 
+export function playTrainer(state, sideName, cardIndex, target = 'active', benchIndex = 0) {
+  assertTurn(state, sideName);
+  if (state.phase !== 'main') throw new Error('Só é possível usar Treinadores na fase principal.');
+  const side = state[sideName];
+  const card = side.hand[cardIndex];
+  if (!card || card.category !== 'trainer' || !card.effect) throw new Error('Escolha uma carta de Treinador válida.');
+  const pokemon = target === 'active' ? side.active : side.bench[benchIndex];
+  if (card.effect.kind === 'heal') {
+    if (!pokemon) throw new Error('Não há Pokémon válido para receber a cura.');
+    const amount = Math.max(0, Number(card.effect.amount) || 0);
+    const healed = Math.min(amount, pokemon.hp - pokemon.currentHp);
+    if (healed <= 0) throw new Error('Esse Pokémon não tem dano para curar.');
+    pokemon.currentHp += healed;
+    pokemon.damageCounters = Math.max(0, (pokemon.damageCounters || 0) - healed);
+    side.hand.splice(cardIndex, 1);
+    side.discard.push(card);
+    state.log.push(`${card.name} curou ${healed} pontos de dano de ${pokemon.name}.`);
+    return state;
+  }
+  if (card.effect.kind === 'switch') {
+    if (!side.active || side.bench.length === 0) throw new Error('Você precisa ter um Pokémon no banco para fazer a troca.');
+    if (!Number.isInteger(benchIndex) || benchIndex < 0 || benchIndex >= side.bench.length) throw new Error('Escolha um Pokémon válido do banco.');
+    const outgoing = side.active;
+    side.active = side.bench[benchIndex];
+    side.bench[benchIndex] = outgoing;
+    side.hand.splice(cardIndex, 1);
+    side.discard.push(card);
+    state.log.push(`${card.name}: ${outgoing.name} foi trocado por ${side.active.name}.`);
+    return state;
+  }
+  throw new Error('Efeito dessa carta de Treinador ainda não foi implementado.');
+}
+
 export function canPayAttack(pokemon, attack) {
   if (!pokemon || !attack || !Array.isArray(attack.cost)) return false;
   const attached = [...(pokemon.attachedEnergy || [])];
